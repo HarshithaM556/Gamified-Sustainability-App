@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoQuest: Gamified Sustainability App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Quicksand', sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #d0f0c0, #e1bee7);
+      color: #333;
+      transition: background 0.5s, color 0.5s;
+    }
+    .dark-mode {
+      background: linear-gradient(135deg, #1b1b2f, #162447);
+      color: #e0e0e0;
+    }
+    .container {
+      max-width: 800px;
+      margin: 2rem auto;
+      padding: 2rem;
+      background-color: #ffffffcc;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    h1 {
+      color: #388e3c;
+      font-size: 2rem;
+    }
+    .dark-mode h1 {
+      color: #81c784;
+    }
+    button, select {
+      background-color: #81c784;
+      color: #fff;
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin: 0.5rem;
+      transition: transform 0.2s, background-color 0.3s;
+    }
+    button:hover {
+      transform: scale(1.05);
+      background-color: #66bb6a;
+    }
+    input[type="text"] {
+      padding: 0.5rem;
+      margin-top: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      width: 60%;
+    }
+    .action-log {
+      margin-top: 1rem;
+      font-size: 1.1rem;
+      color: #4caf50;
+    }
+    .points-section, .badge-section {
+      margin-top: 1rem;
+      font-size: 1.3rem;
+      font-weight: bold;
+    }
+    .badge {
+      background-color: #ffd54f;
+      color: #000;
+      padding: 0.5rem 1rem;
+      border-radius: 50px;
+      margin: 0.2rem;
+      display: inline-block;
+    }
+    .congrats-message {
+      margin-top: 1rem;
+      font-size: 1.2rem;
+      color: #ff4081;
+      font-weight: bold;
+    }
+    #themeToggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #4a148c;
+      color: #fff;
+    }
+    .footer {
+      margin-top: 2rem;
+      font-size: 0.9rem;
+      color: #555;
+      font-style: italic;
+    }
+    .quiz-section, .eco-tip-section, .leaderboard-section, .daily-section {
+      margin-top: 2rem;
+      background: #fce4ec;
+      padding: 1rem;
+      border-radius: 12px;
+    }
+    .leaderboard-section {
+      background: #e3f2fd;
+    }
+    #welcomeUser {
+      margin-top: 1rem;
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: #2e7d32;
+    }
+  </style>
+</head>
+<body>
+  <button id="themeToggle">🌗 Toggle Theme</button>
+  <div class="container">
+    <h1>🌍 EcoQuest: Gamified Sustainability</h1>
+
+    <input type="text" id="username" placeholder="Enter your name" oninput="greetUser()" />
+    <div id="welcomeUser"></div>
+
+    <label for="actionSelect">Choose a green action:</label>
+    <select id="actionSelect">
+      <option value="recycled">♻️ Recycled waste</option>
+      <option value="bike">🚴 Biked instead of car</option>
+      <option value="plant">🌱 Planted a tree</option>
+      <option value="shower">🚿 Took a short shower</option>
+      <option value="unplug">🔌 Unplugged electronics</option>
+      <option value="led">💡 Used LED lighting</option>
+    </select>
+
+    <button onclick="logAction()">Log Action ✅</button>
+
+    <div class="action-log" id="log"></div>
+    <div class="points-section">Points: <span id="points">0</span> 🌟</div>
+    <div class="badge-section">Badges: <div id="badges"></div></div>
+    <div id="milestoneMessage" class="congrats-message"></div>
+
+    <canvas id="progressChart" width="300" height="300"></canvas>
+
+    <div class="daily-section">
+      <h3>🎯 Daily Challenge</h3>
+      <p>🌿 Complete any 2 eco-actions today!</p>
+    </div>
+
+    <div class="quiz-section">
+      <h3>🌱 Eco Quiz</h3>
+      <p id="quizQ">What is the most eco-friendly way to commute?</p>
+      <button onclick="checkAnswer('bike')">🚴 Biking</button>
+      <button onclick="checkAnswer('car')">🚗 Driving</button>
+      <br/>
+      <button onclick="toggleMoreQuizzes()">📚 More Quizzes</button>
+      <div id="moreQuizzes" style="display:none; margin-top:1rem;">
+        <p>Which light bulb saves the most energy?</p>
+        <button onclick="checkAnswer('led')">💡 LED</button>
+        <button onclick="checkAnswer('incandescent')">🔥 Incandescent</button>
+
+        <p>What can be composted at home?</p>
+        <button onclick="checkAnswer('vegetables')">🥕 Vegetable Peels</button>
+        <button onclick="checkAnswer('plastic')">🧴 Plastic</button>
+      </div>
+    </div>
+
+    <div class="eco-tip-section">
+      <h3>💡 Eco Tip of the Day</h3>
+      <p id="ecoTip">Turn off lights when not in use to save energy.</p>
+    </div>
+
+    <div class="leaderboard-section">
+      <h3>🏆 Leaderboard</h3>
+      <ul id="leaderboard">
+        <li><span id="userScore">You</span> – <span id="userPts">0</span> pts</li>
+        <li>Harshi – 120 pts</li>
+        <li>Arya – 95 pts</li>
+        <li>Dev – 70 pts</li>
+      </ul>
+    </div>
+
+    <div class="footer">✨ Created by Team EcoWarriors</div>
+  </div>
+
+  <audio id="actionSound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+  <audio id="quizCorrect" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3"></audio>
+
+  <script>
+    let totalPoints = 0;
+    const badges = [];
+    const badgeThresholds = [10, 25, 50, 100];
+    const chartCtx = document.getElementById('progressChart').getContext('2d');
+    let chart;
+
+    const tips = [
+      'Use a reusable water bottle.',
+      'Turn off lights when not in use.',
+      'Plant native species.',
+      'Use public transport to reduce emissions.',
+      'Recycle paper and plastics regularly.'
+    ];
+
+    const actions = {
+      recycled: 5,
+      bike: 10,
+      plant: 15,
+      shower: 5,
+      unplug: 4,
+      led: 6
+    };
+
+    function greetUser() {
+      const name = document.getElementById('username').value;
+      document.getElementById('welcomeUser').innerText = name ? `Welcome, ${name}! 🌟` : '';
+      document.getElementById('userScore').innerText = name || 'You';
+    }
+
+    function updateBadges() {
+      const badgeArea = document.getElementById('badges');
+      badgeArea.innerHTML = '';
+      badges.forEach(b => {
+        badgeArea.innerHTML += `<span class='badge'>🏅 ${b} pts</span>`;
+      });
+    }
+
+    function displayMilestoneMessage() {
+      const milestone = document.getElementById('milestoneMessage');
+      if (totalPoints >= 100) {
+        milestone.innerText = "🎉 Congratulations! You've reached 100 points and earned a Golden Badge!";
+      } else if (totalPoints >= 75) {
+        milestone.innerText = "💪 Great going! You're 75% to your big goal!";
+      } else if (totalPoints >= 50) {
+        milestone.innerText = "🔥 You're halfway there! Keep pushing!";
+      } else {
+        milestone.innerText = '';
+      }
+    }
+
+    function logAction() {
+      const selected = document.getElementById('actionSelect').value;
+      const pts = actions[selected];
+      totalPoints += pts;
+      document.getElementById('points').innerText = totalPoints;
+      document.getElementById('userPts').innerText = totalPoints;
+      document.getElementById('log').innerText = `You earned ${pts} points for your eco-action! 🌿`;
+      document.getElementById('actionSound').play();
+
+      badgeThresholds.forEach(t => {
+        if (totalPoints >= t && !badges.includes(t)) {
+          badges.push(t);
+        }
+      });
+      updateBadges();
+      updateChart();
+      showRandomTip();
+      displayMilestoneMessage();
+    }
+
+    function updateChart() {
+      if (chart) chart.destroy();
+      chart = new Chart(chartCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Points Earned', 'To Next Badge'],
+          datasets: [{
+            data: [totalPoints % 100, 100 - (totalPoints % 100)],
+            backgroundColor: [
+              totalPoints >= 50 ? '#4caf50' : '#66bb6a',
+              '#e0e0e0'
+            ]
+          }]
+        },
+        options: {
+          cutout: '70%',
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: function(ctx) {
+                  return `${ctx.label}: ${ctx.parsed} pts`;
+                }
+              }
+            },
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    function checkAnswer(ans) {
+      const correctAnswers = ['bike', 'led', 'vegetables'];
+      if (correctAnswers.includes(ans)) {
+        alert('✅ Correct!');
+        document.getElementById('quizCorrect').play();
+        totalPoints += 5;
+        document.getElementById('points').innerText = totalPoints;
+        document.getElementById('userPts').innerText = totalPoints;
+        updateChart();
+        displayMilestoneMessage();
+      } else {
+        alert('❌ Oops! Try again.');
+      }
+    }
+
+    function showRandomTip() {
+      const tip = tips[Math.floor(Math.random() * tips.length)];
+      document.getElementById('ecoTip').innerText = tip;
+    }
+
+    function toggleMoreQuizzes() {
+      const section = document.getElementById('moreQuizzes');
+      section.style.display = section.style.display === 'none' ? 'block' : 'none';
+    }
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      document.body.classList.toggle('dark-mode');
+    });
+
+    window.onload = showRandomTip;
+  </script>
+</body>
+</html>
+
+
+
+
